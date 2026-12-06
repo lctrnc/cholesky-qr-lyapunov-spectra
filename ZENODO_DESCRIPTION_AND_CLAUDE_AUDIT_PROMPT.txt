@@ -1,0 +1,38 @@
+================================================================================
+ZENODO RELEASE METADATA (UNICODE) — VERSION 6.0
+================================================================================
+
+TITLE:
+Spectrally Truncated Tangent Propagation for Lyapunov Spectra of the Kuramoto-Sivashinsky Equation
+
+DESCRIPTION (copy-paste into Zenodo):
+This preprint (v6.0) presents an audited, deterministic C++/ARM64 NEON implementation for computing full Lyapunov spectra and Kaplan–Yorke dimensions (D_KY) of the one-dimensional Kuramoto–Sivashinsky (KS) equation under spectrally truncated tangent-space propagation.
+
+Combining a fourth-order Exponential Time Differencing Runge–Kutta (ETDRK4) integrator with Kassam–Trefethen contour quadrature and spectral Modified Gram–Schmidt (MGS) orthonormalization via Parseval's theorem, the method eliminates 2nᵥ inverse/forward FFTs per Benettin renormalization cycle while exploiting ARM64 NEON SIMD vectorization (float64x2_t).
+
+Key verified results across domain sizes L ∈ {50, 100, 150, 200} (T = 1000, 5-block error estimation, tangent warm-up):
+• Extensive chaos: Linear scaling D_KY(L) = 0.2258 L − 1.14 (R² = 0.99997), consistent with established literature values.
+• Symmetry validation: Accurate recovery of both continuous-symmetry zero exponents (z₀ ~ 10⁻⁴).
+• Spectral truncation ablation: Complete invariance of the Lyapunov spectrum and D_KY down to Kₛ = N/6, with a sharp physical breakdown threshold at kₛ ≈ 2.0 and a practical inertial-manifold safety criterion kₛ ≥ 3.0.
+• Fair C++ SOTA benchmark (L = 200, N = 1024, nᵥ = 102, T = 200 on Samsung Galaxy Z Fold 5): Parseval–NEON MGS achieves a 3.75× isolated kernel speedup (4.62 s → 1.23 s) and a 1.09× end-to-end speedup (46.19 s → 42.39 s), quantitatively validating Amdahl's law with nonlinear FFT evaluations accounting for 90% of baseline runtime.
+• Mobile HPC reproducibility: Full L = 200 (T = 1000) audit completes deterministically in 426.8 s (7.1 min) on consumer ARM64 hardware.
+
+Version 6.0 Notes: Corrects numerical and theoretical defects present in v1 (ETDRK4 f₂ factor, subnormal underflow flushing, tangent warm-up, inertial-manifold framework, and fair SOTA benchmarking).
+
+Licensing: Academic manuscript text under CC BY-NC-ND 4.0; accompanying C++/NEON source code and algorithms under PolyForm Noncommercial License 1.0.0. Commercial licensing inquiries: lctrnc1@gmail.com / andrespirolo@gmail.com.
+
+KEYWORDS:
+Kuramoto-Sivashinsky equation, Lyapunov spectrum, extensive chaos, Kaplan-Yorke dimension, spatiotemporal chaos, inertial manifolds, spectral methods, exponential time differencing, Gram-Schmidt orthonormalization, nonlinear partial differential equations
+
+================================================================================
+AUDIT PROMPT FOR CLAUDE (COPY-PASTE WITH THE PDF + CPP FILES)
+================================================================================
+
+Act as a strict, hostile peer reviewer for SIAM Journal on Scientific Computing (SISC) and Physical Review E. I am attaching my Version 6.0 preprint PDF (KS_Lyapunov_Truncation_Pirolo2026_v6.pdf) and its two C++/ARM64 NEON source files (ks_lyapunov_audit_v2.cpp and ks_benchmark_L200.cpp).
+
+Please perform a rigorous technical and mathematical audit covering:
+1. Mathematical & Numerical Correctness: Check the ETDRK4 update equations (especially f2 factor and Kassam-Trefethen contour quadrature), Parseval MGS equivalence proof, and subnormal flushing in the C++ code. Flag any subtle bug or discrepancy between the equations in the PDF and the C++ implementation.
+2. Experimental & Statistical Rigor: Evaluate the L = 50, 100, 150, 200 results (D_KY = 0.2258 L - 1.14, R^2 = 0.99997, symmetry zeros ~1e-4, 5-block error bars) and the physical cutoff claims (breakdown at k_s ~= 2.0, safety rule k_s >= 3.0). Are any claims overstated or unsupported by the reported tables?
+3. Benchmark Fairness & Amdahl Analysis: Audit the L = 200 C++ comparison (3.75x MGS-only speedup, 1.09x end-to-end speedup, 90% FFT bottleneck). Is the comparison genuinely apples-to-apples, and are the limitations honestly stated?
+4. Presentation & Publishability: Check the abstract, formatting, references, and Declarations/Licensing clarity (CC BY-NC-ND 4.0 text + PolyForm Noncommercial 1.0.0 software).
+5. Verdict: Give a brutal 1-to-10 technical soundness score, list every concrete issue ranked by severity (Critical / Major / Minor), and state whether this v2 preprint is ready for archival on Zenodo.
