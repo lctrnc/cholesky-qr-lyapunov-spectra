@@ -1,0 +1,87 @@
+=============================================================
+SPECTRALLY TRUNCATED TANGENT PROPAGATION FOR LYAPUNOV SPECTRA
+OF THE KURAMOTO-SIVASHINSKY EQUATION (v6.0)
+TECHNICAL DISCLAIMER: BLACK-BOX FORENSIC AUDITING AND INFRINGEMENT DETECTION PROTOCOL
+=============================================================
+
+Author: Andres Sebastian Pirolo
+ORCID: 0009-0004-3899-1222
+Primary Contact: andrespirolo@gmail.com
+Commercial Licensing / IP: lctrnc1@gmail.com
+Concept DOI: https://doi.org/10.5281/zenodo.18884351
+
+Governing Software License: PolyForm Noncommercial License 1.0.0
+Academic Text License: Creative Commons Attribution-NonCommercial-NoDerivatives 4.0 (CC BY-NC-ND 4.0)
+Release: Version 6.0 (Audited & Empirically Verified) -- December 2026
+
+=============================================================
+1. PURPOSE AND FORENSIC SCOPE
+=============================================================
+
+This document outlines the black-box forensic signatures by which unauthorized
+commercial deployment of the Spectrally Truncated Parseval-NEON Tangent
+Propagation framework (v6.0) can be empirically detected in proprietary PDE
+solvers, commercial computational fluid dynamics (CFD) and combustion stability
+engines, digital-twin chaos monitors, and edge/cloud ARM64 simulation pipelines
+without access to source code.
+
+=============================================================
+2. FORENSIC BLACK-BOX SIGNATURES
+=============================================================
+
+2.1 SIGNATURE 1: ZERO-FFT PARSEVAL ORTHONORMALIZATION SCALING PROFILE
+--------------------------------------------------------------------------------
+In conventional pseudospectral Lyapunov solvers, Benettin re-orthonormalization
+is executed in physical space via QR/MGS, incurring 2*nv extra FFTs per
+renormalization cycle and O(nv^2 * N) scalar inner products.
+In contrast, the disclosed Parseval-NEON kernel executes orthonormalization
+strictly over the active spectral band k = 1 .. Ks with zero extra FFTs and
+128-bit ARM64 NEON float64x2_t vectorization:
+  - Profiling orthonormalization cost as a function of Ks at fixed grid N=1024
+    (L=200, nv=102) exhibits an isolated 3.75x kernel speedup (4.62s -> 1.23s
+    over T=200) and strict linear scaling in Ks rather than N;
+  - Orthonormalization share drops from 10.0% to 2.9% of total wall-clock time
+    at mgs_steps = 4, matching the Amdahl bound S_total = 1.09x.
+A commercial ARM64 solver exhibiting linear-in-Ks orthonormalization scaling
+with zero FFT invocation during re-orthonormalization cycles exhibits the
+exact computational fingerprint of the Parseval-NEON kernel.
+
+2.2 SIGNATURE 2: INERTIAL-MANIFOLD CUTOFF INVARIANCE & k_s ~= 2.0 BREAKDOWN
+--------------------------------------------------------------------------------
+When probing a black-box Lyapunov solver across tangent spectral cutoffs Ks
+on the canonical KS benchmark (L=100, N=512, nv=57, T=1000, dt=0.05):
+  - Reducing Ks from N/3 (Ks=170, k_s=10.68) to N/4 (Ks=128, k_s=8.04) and
+    N/6 (Ks=85, k_s=5.34) yields identical leading exponent (l1 = 0.1031),
+    positive count (N+ = 11), symmetry zeros z0 = (-0.0001, +0.0008), and
+    Kaplan-Yorke density (D_KY/L = 0.2136 +/- 0.0011) to four decimal places;
+  - Sweeping Ks below the inertial-manifold threshold triggers a sharp spectral
+    breakdown near k_s ~= 2.0 (where L(k_s) = -12), while enforcing k_s >= 3.0
+    preserves full spectrum invariance.
+
+2.3 SIGNATURE 3: DETERMINISTIC SUBNORMAL-FLUSHED ETDRK4 TRAJECTORY FINGERPRINT
+--------------------------------------------------------------------------------
+Using the canonical deterministic initial condition
+  u(x,0) = cos(2*pi*x/L) + 0.1*sin(4*pi*x/L) + 0.05*cos(6*pi*x/L)
+with M=32 Kassam-Trefethen contour quadrature, dt=0.05, T_trans=200,
+T_warm=100, T_total=1000, and explicit subnormal flushing (|x| < 1e-300):
+  - L=50  (N=256,  nv=35)  -> l1 = 0.0724 +/- 0.0073, D_KY = 10.18 (0.2036/L)
+  - L=100 (N=512,  nv=57)  -> l1 = 0.1031 +/- 0.0049, D_KY = 21.36 (0.2136/L)
+  - L=150 (N=512,  nv=80)  -> l1 = 0.0958 +/- 0.0075, D_KY = 32.82 (0.2188/L)
+  - L=200 (N=1024, nv=102) -> l1 = 0.0928 +/- 0.0021, D_KY = 43.99 (0.2199/L)
+  - OLS Extensive Scaling  -> D_KY(L) = 0.2258 * L - 1.14 (R^2 = 0.99997)
+Exact bit-for-bit cross-device determinism across ARM64 chips under this
+protocol without high-wavenumber subnormal stalls identifies the disclosed
+subnormal-flushed ETDRK4 pipeline.
+
+=============================================================
+3. LEGAL AND ATTRIBUTION TERMS
+=============================================================
+Commercial use in proprietary simulation platforms, enterprise CFD/combustion
+pipelines, commercial digital-twin analytics, or closed-source ARM64 edge/cloud
+software requires a commercial license from the author. Noncommercial academic
+research and peer-review validation are governed by the PolyForm Noncommercial
+License 1.0.0.
+
+Licensing inquiries:
+andrespirolo@gmail.com
+lctrnc1@gmail.com
