@@ -1,0 +1,688 @@
+\documentclass[11pt,a4paper]{article}
+
+% ============================================================
+% ENCODING, FONTS AND PAGE GEOMETRY
+% ============================================================
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage{setspace}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{authblk}
+
+% ============================================================
+% MATHEMATICS, FIGURES, TABLES AND CODE
+% ============================================================
+\usepackage{amsmath,amssymb,amsfonts,amsthm}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{listings}
+
+% ============================================================
+% GENERAL VISUAL STYLE
+% ============================================================
+\definecolor{mainblue}{RGB}{40,75,110}
+\definecolor{lightblue}{RGB}{230,238,246}
+\definecolor{darkgreen}{RGB}{55,105,75}
+
+% ============================================================
+% SOURCE CODE LISTING STYLE
+% ============================================================
+\lstdefinestyle{general}{
+    basicstyle=\ttfamily\footnotesize,
+    keywordstyle=\color{mainblue}\bfseries,
+    commentstyle=\color{darkgreen}\itshape,
+    stringstyle=\color{red!65!black},
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    numbersep=8pt,
+    backgroundcolor=\color{lightblue!25},
+    showspaces=false,
+    showstringspaces=false,
+    showtabs=false,
+    frame=single,
+    rulecolor=\color{gray},
+    breaklines=true,
+    breakatwhitespace=false,
+    captionpos=b
+}
+
+% ============================================================
+% HYPERLINKS
+% ============================================================
+\usepackage[
+    colorlinks=true,
+    linkcolor=mainblue,
+    citecolor=mainblue,
+    urlcolor=mainblue
+]{hyperref}
+
+% ============================================================
+% HEADERS AND FOOTERS
+% ============================================================
+\pagestyle{fancy}
+\fancyhf{}
+
+\fancyhead[L]{\small\textit{Spectrally Truncated Tangent Propagation for KS Lyapunov Spectra}}
+\fancyhead[R]{\small\textit{\leftmark}}
+
+\fancyfoot[C]{\thepage}
+\fancyfoot[L]{\tiny A.S.Pirolo 2026}
+\fancyfoot[R]{\tiny Version 6.0}
+
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.2pt}
+
+% ============================================================
+% SECTION FORMATTING
+% ============================================================
+\titleformat{\section}
+{\normalfont\Large\bfseries\color{mainblue}}
+{\thesection.}{0.5em}{}
+
+\titleformat{\subsection}
+{\normalfont\large\bfseries\color{mainblue}}
+{\thesubsection.}{0.5em}{}
+
+\titleformat{\subsubsection}
+{\normalfont\normalsize\bfseries}
+{\thesubsubsection.}{0.5em}{}
+
+% ============================================================
+% THEOREM ENVIRONMENTS
+% ============================================================
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+% ============================================================
+% MANUSCRIPT METADATA
+% ============================================================
+\title{\vspace{-1.6cm}
+    \color{mainblue}\bfseries
+    Spectrally Truncated Tangent Propagation for Lyapunov Spectra of the Kuramoto--Sivashinsky Equation
+    \\
+    \vspace{0.1cm}
+    \large Parseval--NEON Orthonormalization, Scaling Verification, and Single-Binary C++ Benchmarking on Mobile ARM64 Hardware
+}
+
+\author{
+    Andr\'es Sebasti\'an Pirolo\thanks{
+        Corresponding author:
+        \href{mailto:andrespirolo@gmail.com}{andrespirolo@gmail.com}
+        \quad | \quad
+        Commercial licensing inquiries:
+        \href{mailto:lctrnc1@gmail.com}{lctrnc1@gmail.com}
+    }
+    \\
+    \small Independent Researcher in Nonlinear Dynamics and High-Performance Algorithms
+    \\
+    \small Buenos Aires, Argentina
+    \\
+    \small ORCID: \href{https://orcid.org/0009-0004-3899-1222}{0009-0004-3899-1222}
+}
+
+\date{
+    December 2026
+    \\
+    \small Version 6.0 (Revised Preprint)
+    \\
+    \small Concept DOI: \href{https://doi.org/10.5281/zenodo.18884351}{10.5281/zenodo.18884351}
+}
+
+\setstretch{1.15}
+
+\begin{document}
+\sloppy
+
+\maketitle
+\thispagestyle{fancy}
+\vspace{-0.5cm}
+
+% ABSTRACT: <= 250 words, continuous prose, no equations, no citations, no colored boxes
+\begin{spacing}{1.05}
+\begin{abstract}
+\vspace{-0.2cm}
+Computing full Lyapunov spectra and Kaplan--Yorke dimensions for spatially extended chaotic partial differential equations is computationally demanding because tangent-space propagation and periodic orthonormalization scale poorly with domain size. Here we present a zero-dependency C++ and ARM64 NEON implementation for the one-dimensional Kuramoto--Sivashinsky equation combining fourth-order Exponential Time Differencing Runge--Kutta integration with spectrally truncated tangent propagation and Parseval-based Modified Gram--Schmidt orthonormalization. By performing orthonormalization directly on active Fourier modes via Parseval's theorem, the algorithm eliminates all inverse and forward fast Fourier transforms during Benettin renormalization cycles while leveraging double-precision SIMD vectorization. Across domain sizes from fifty to two hundred with five-block error estimation and tangent warm-up, the solver recovers linear scaling of the Kaplan--Yorke dimension consistent with established literature and resolves the two continuous-symmetry zero exponents to within four-tenths of a percent or better. Controlled truncation tests at domain lengths fifty and one hundred show agreement to four decimal places in the leading exponent, positive count, symmetry zeros, and Kaplan--Yorke dimension across cutoffs from one-third down to one-sixth of the grid size. In a single-binary C++ benchmark at domain length two hundred on consumer mobile ARM64 hardware, combining Parseval orthonormalization, one-sixth tangent truncation, and NEON vectorization achieves a three-point-seven-five-fold speedup on the orthonormalization kernel and a one-point-zero-nine-fold end-to-end speedup, consistent with Amdahl's law given that nonlinear transform evaluations dominate runtime.
+\end{abstract}
+\end{spacing}
+
+\vspace{0.15cm}
+
+\noindent\small
+\textbf{Keywords:} Kuramoto--Sivashinsky equation, Lyapunov spectrum, extensive chaos, Kaplan--Yorke dimension, spatiotemporal chaos, inertial manifolds, spectral methods, exponential time differencing, Gram--Schmidt orthonormalization, nonlinear partial differential equations.
+
+\vspace{0.15cm}
+
+\noindent
+\textbf{MSC 2020:} 37L30, 35B42, 65M70, 65Y20 \quad | \quad \textbf{ACM CCS:} Mathematics of computing $\rightarrow$ Partial differential equations.
+\normalsize
+
+\vspace{0.35cm}
+
+% ============================================================
+% SECTION 1: INTRODUCTION
+% ============================================================
+\section{Introduction}
+\label{sec:introduction}
+
+Spatially extended dissipative systems governed by nonlinear partial differential equations (PDEs) exhibit spatiotemporal chaos whose effective number of degrees of freedom grows linearly with system volume, a regime known as extensive chaos \cite{Ruelle1982,Manneville1985}. Quantifying this complexity requires computing not merely the leading Lyapunov exponent, but the full Lyapunov spectrum spanning all unstable, neutral, and leading contracting directions in tangent space. From this spectrum, the Kaplan--Yorke conjecture estimates the fractal dimension of the chaotic attractor \cite{KaplanYorke1979}.
+
+The one-dimensional Kuramoto--Sivashinsky (KS) equation serves as a canonical benchmark for spatiotemporal chaos, modeling flame-front instabilities, thin-film flows, and phase turbulence \cite{Kuramoto1978,Sivashinsky1977}. Because the KS equation combines long-wavelength linear destabilization with strong fourth-order hyperviscous damping, its long-time dynamics are confined to a finite-dimensional inertial manifold \cite{Foias1988,Temam1997}. Standard numerical solvers propagate the base trajectory and an accompanying bundle of tangent vectors using pseudospectral Exponential Time Differencing Runge--Kutta (ETDRK4) schemes \cite{CoxMatthews2002,KassamTrefethen2005}, coupled with periodic Benettin re-orthonormalization \cite{Benettin1980,Yang2009,Takeuchi2011,Edson2019}.
+
+Conventional tangent-space implementations often incur two avoidable costs. First, re-orthonormalization is routinely performed in physical space via QR factorization or Modified Gram--Schmidt (MGS), incurring two full fast Fourier transforms (FFTs) per tangent vector on every renormalization cycle. Second, tangent vectors are commonly propagated over the full dealiased spectrum of the base trajectory, even though high-wavenumber modes experience extreme hyperviscous contraction and contribute negligibly to the unstable and near-neutral Oseledets subspaces. Furthermore, earlier versions of this preprint contained numerical and methodological defects---including an omitted factor of two in the ETDRK4 $f_2$ update, absence of tangent-space warm-up, and an unrigorous performance comparison---which motivated the present revision.
+
+In this work (Version 6.0), we present three concrete, verified contributions:
+\begin{enumerate}
+    \item A zero-dependency C++/ARM64 NEON ETDRK4 solver that performs Benettin orthonormalization directly in truncated Fourier space via Parseval's theorem, eliminating $2n_v$ FFTs per cycle.
+    \item Scaling verification across $L \in \{50, 100, 150, 200\}$ ($T = 1000$, five-block error bars) and controlled tangent-truncation tests ($N/3$, $N/4$, $N/6$) at $L = 50$ and $L = 100$.
+    \item A single-binary C++ benchmark on consumer ARM64 hardware (Samsung Galaxy Z Fold 5) at $L = 200$ comparing physical-space scalar MGS ($N/3$) against the combined Parseval--NEON ($N/6$) configuration, measuring a $3.75\times$ combined MGS kernel speedup and a $1.09\times$ end-to-end speedup.
+\end{enumerate}
+
+The remainder of the paper is organized as follows. Section~\ref{sec:background} reviews the KS equation, inertial manifolds, and Lyapunov spectra. Section~\ref{sec:methodology} details the ETDRK4 integrator, Parseval--NEON orthonormalization, and experimental protocol. Section~\ref{sec:formalresults} states the Parseval equivalence proposition and the Amdahl cost decomposition. Section~\ref{sec:results} presents the scaling measurements, truncation tests, and C++ benchmark. Section~\ref{sec:discussion} discusses limitations, the revisions leading to Version 6.0, and the dominant FFT bottleneck. Sections~\ref{sec:applications}--\ref{sec:conclusion} summarize broader implications, future work, and conclusions.
+
+% ============================================================
+% SECTION 2: THEORETICAL BACKGROUND
+% ============================================================
+\section{Theoretical Background}
+\label{sec:background}
+
+\subsection{The Kuramoto--Sivashinsky Equation and Linear Stability}
+
+We consider the one-dimensional Kuramoto--Sivashinsky equation on a periodic spatial domain $x \in [0, L)$:
+
+\begin{equation}
+    u_t + u u_x + u_{xx} + u_{xxxx} = 0, \qquad u(x + L, t) = u(x, t)
+    \label{eq:ks_pde}
+\end{equation}
+
+Expanding the real-valued field $u(x, t)$ in discrete Fourier modes with physical wavenumbers
+
+\begin{equation}
+    k_m = \frac{2\pi m}{L}, \qquad m \in \mathbb{Z}
+    \label{eq:wavenumber}
+\end{equation}
+
+transforms Eq.~\eqref{eq:ks_pde} into a coupled system of ordinary differential equations for the spectral amplitudes $\hat{u}_m(t)$:
+
+\begin{equation}
+    \frac{d\hat{u}_m}{dt} = \mathcal{L}(k_m)\,\hat{u}_m + \mathcal{N}_m(\hat{u})
+    \label{eq:ks_fourier}
+\end{equation}
+
+where the linear dispersion operator and quadratic nonlinear term are given by
+
+\begin{equation}
+    \mathcal{L}(k_m) = k_m^2 - k_m^4, \qquad \mathcal{N}_m(\hat{u}) = -\frac{i k_m}{2}\,\widehat{(u^2)}_m
+    \label{eq:ks_operators}
+\end{equation}
+
+Modes with $0 < |k_m| < 1$ are linearly unstable ($\mathcal{L}(k_m) > 0$), driving energy injection at large scales, whereas modes with $|k_m| > 1$ are strongly damped by the fourth-order hyperviscous term $-k_m^4$. The $m = 0$ spatial mean is conserved and set to $\hat{u}_0 = 0$.
+
+\subsection{Tangent-Space Dynamics, Symmetries, and Kaplan--Yorke Dimension}
+
+Infinitesimal perturbations $v(x, t)$ along a trajectory $u(x, t)$ evolve according to the linearized tangent-space PDE:
+
+\begin{equation}
+    v_t + (u v)_x + v_{xx} + v_{xxxx} = 0
+    \label{eq:ks_tangent}
+\end{equation}
+
+In Fourier space, the linearized nonlinear operator acts as
+
+\begin{equation}
+    \mathcal{DN}_m(\hat{u}, \hat{v}) = -i k_m\,\widehat{(u v)}_m
+    \label{eq:ks_tangent_fourier}
+\end{equation}
+
+Because Eq.~\eqref{eq:ks_pde} is invariant under both continuous time translation ($t \mapsto t + \Delta t$) and continuous spatial translation ($x \mapsto x + \Delta x$), every chaotic trajectory possesses two neutral Lyapunov exponents equal to zero, associated with the tangent vectors $u_t$ and $u_x$. Resolving these two zero modes serves as a numerical diagnostic of integrator accuracy and basis alignment.
+
+Given the ordered Lyapunov spectrum $\lambda_1 \ge \lambda_2 \ge \dots \ge \lambda_{n_v}$, the Kaplan--Yorke dimension $D_{KY}$ is defined via the largest integer $j$ for which the partial sum of exponents remains positive:
+
+\begin{equation}
+    D_{KY} = j + \frac{1}{|\lambda_{j+1}|} \sum_{i=1}^{j} \lambda_i, \qquad \sum_{i=1}^{j} \lambda_i > 0, \qquad \sum_{i=1}^{j+1} \lambda_i \le 0
+    \label{eq:kaplan_yorke}
+\end{equation}
+
+In the extensive-chaos limit ($L \gg 2\pi$), $D_{KY}$ scales linearly with $L$, with reported asymptotic dimension densities $\delta_{KY} = \lim_{L \to \infty} D_{KY}(L) / L \approx 0.22$--$0.23$ \cite{Manneville1985,TajimaGreenside2002,Yang2009,Takeuchi2011,Edson2019}.
+
+\subsection{Inertial Manifolds and Spectral Truncation}
+
+Because the spectral gap of the fourth-order operator $-k^4$ grows cubically with wavenumber, the KS equation admits a finite-dimensional, exponentially attracting inertial manifold \cite{Foias1988,Temam1997}. High-wavenumber tangent components with $|k_m| \gg 1$ are strongly damped by $\exp(h(k_m^2 - k_m^4))$. Restricting tangent-space propagation to modes $1 \le m \le K_s$ with physical cutoff
+
+\begin{equation}
+    k_s = \frac{2\pi K_s}{L}
+    \label{eq:physical_cutoff}
+\end{equation}
+
+is physically motivated whenever $k_s$ lies deep inside the dissipative range and the subspace retains sufficient real degrees of freedom to span the $n_v$ tangent vectors ($2 K_s \ge n_v$). This justification rests on inertial-manifold dissipation rather than Nyquist--Shannon sampling theory.
+
+% ============================================================
+% SECTION 3: MATHEMATICAL AND COMPUTATIONAL METHODOLOGY
+% ============================================================
+\section{Mathematical and Computational Methodology}
+\label{sec:methodology}
+
+\subsection{ETDRK4 Integration and Defensive Numerical Safeguards}
+
+Both the base trajectory (dealiased via the standard $2/3$ rule, $K_{\text{base}} = \lfloor N/3 \rfloor$) and the $n_v$ tangent vectors (truncated at $K_s \le K_{\text{base}}$) are advanced simultaneously with fixed step size $\Delta t = 0.05$ using the standard fourth-order ETDRK4 scheme \cite{CoxMatthews2002}. For each mode $m$, setting $hL_m = \Delta t\,(k_m^2 - k_m^4)$, the four stages are:
+
+\begin{align}
+    a_m &= E_{2,m} \hat{u}_m + Q_m \mathcal{N}_m(\hat{u}) \nonumber \\
+    b_m &= E_{2,m} \hat{u}_m + Q_m \mathcal{N}_m(a) \nonumber \\
+    c_m &= E_{2,m} a_m + Q_m \bigl(2\mathcal{N}_m(b) - \mathcal{N}_m(\hat{u})\bigr) \nonumber \\
+    \hat{u}_m^{(n+1)} &= E_m \hat{u}_m + f_{1,m} \mathcal{N}_m(\hat{u}) + 2 f_{2,m} \bigl(\mathcal{N}_m(a) + \mathcal{N}_m(b)\bigr) + f_{3,m} \mathcal{N}_m(c)
+    \label{eq:etdrk4}
+\end{align}
+
+where $E_m = e^{hL_m}$ and $E_{2,m} = e^{hL_m / 2}$. The coefficients $Q_m, f_{1,m}, f_{2,m}, f_{3,m}$ are evaluated once during initialization using $M = 32$ Kassam--Trefethen contour quadrature points on the complex unit circle \cite{KassamTrefethen2005} to avoid cancellation near $hL_m = 0$.
+
+As a defensive safeguard for higher-resolution grids ($N \ge 2048$ or larger $k_m$ where $hL_m < -708$ would underflow IEEE-754 double precision into subnormal numbers), every exponential coefficient and post-step spectral amplitude with $|x| < 10^{-300}$ is flushed to zero. Note that for the configurations in Table~\ref{tab:audit_results}, the most negative argument is $hL_m \approx -655$ ($\exp(-655) \approx 10^{-284}$), which remains in the normal IEEE-754 range, so this safeguard is a no-op for the reported runs.
+
+\subsection{Parseval Spectral MGS with ARM64 NEON Vectorization}
+
+For real-valued tangent perturbations $v(x)$ and $w(x)$ with zero spatial mean ($\hat{v}_0 = \hat{w}_0 = 0$) and conjugate symmetry $\hat{v}_{N-m} = \hat{v}_m^*$, Parseval's theorem relates the physical-space $L^2$ inner product directly to the active positive Fourier modes $m = 1, \dots, K_s$:
+
+\begin{equation}
+    \langle v, w \rangle_{\text{phys}} = \sum_{j=0}^{N-1} v(x_j)\,w(x_j) = \frac{2}{N} \sum_{m=1}^{K_s} \Big( \operatorname{Re}(\hat{v}_m)\operatorname{Re}(\hat{w}_m) + \operatorname{Im}(\hat{v}_m)\operatorname{Im}(\hat{w}_m) \Big)
+    \label{eq:parseval}
+\end{equation}
+
+Because the constant scaling factor $2/N$ cancels identically in projection coefficients and norm ratios, Modified Gram--Schmidt orthonormalization can be executed entirely in spectral space without transforming the $n_v$ tangent vectors back to physical space.
+
+We store real and imaginary spectral arrays in contiguous Structure-of-Arrays (SoA) layout and vectorize the inner-product (\texttt{spectral\_dot}), rank-1 update (\texttt{spectral\_axpy}), and rescaling (\texttt{spectral\_scale}) loops using ARM64 NEON 128-bit double-precision intrinsics (\texttt{float64x2\_t}, \texttt{vld1q\_f64}, \texttt{vfmaq\_f64}, \texttt{vmulq\_f64}), with a portable scalar fallback for non-ARM architectures.
+
+\subsection{Experimental Protocol and Block Error Estimation}
+
+Each production simulation proceeds in four stages:
+\begin{enumerate}
+    \item \textbf{Base transient ($T_{\text{trans}} = 200$):} The base trajectory is integrated from the smooth initial condition $u(x,0) = \cos(2\pi x/L) + 0.1\sin(4\pi x/L) + 0.05\cos(6\pi x/L)$ onto the chaotic attractor.
+    \item \textbf{Tangent initialization:} $n_v$ Gaussian random spectral vectors (fixed \texttt{mt19937\_64} seed 42) are orthonormalized via Parseval MGS.
+    \item \textbf{Tangent warm-up ($T_{\text{warm}} = 100$):} Coupled base-and-tangent integration with periodic MGS every $m_{\text{mgs}} = 4$ steps ($\tau = 0.20$) aligns the basis with the Oseledets subspaces prior to accumulation.
+    \item \textbf{Production and block statistics ($T_{\text{total}} = 1000$):} The production window is partitioned into $B = 5$ contiguous blocks of duration $T_{\text{block}} = 200$. Standard errors of $\lambda_1$ and $D_{KY}/L$ are computed across the five block estimates.
+\end{enumerate}
+
+% ============================================================
+% SECTION 4: FORMAL RESULTS
+% ============================================================
+\section{Formal Results}
+\label{sec:formalresults}
+
+\begin{proposition}[Exact Parseval Equivalence of Benettin Exponents]
+\label{prop:parseval}
+Let $V^{(0)} = \{\hat{v}_1, \dots, \hat{v}_{n_v}\}$ be a set of real-field Fourier representations supported on $1 \le m \le K_s$. Performing Modified Gram--Schmidt orthonormalization with respect to the unscaled spectral inner product
+\begin{equation}
+    \langle \hat{v}, \hat{w} \rangle_s = \sum_{m=1}^{K_s} \Big( \operatorname{Re}(\hat{v}_m)\operatorname{Re}(\hat{w}_m) + \operatorname{Im}(\hat{v}_m)\operatorname{Im}(\hat{w}_m) \Big)
+    \label{eq:unscaled_dot}
+\end{equation}
+yields identical orthogonal projections, identical post-orthonormalization unit directions, and identical incremental logarithmic stretching factors $\ln R_{jj}$ at every renormalization cycle as physical-space MGS on the $N$-point grid, up to floating-point rounding.
+\end{proposition}
+
+\begin{proof}
+By Eq.~\eqref{eq:parseval}, $\langle v, w \rangle_{\text{phys}} = c\,\langle \hat{v}, \hat{w} \rangle_s$ with $c = 2/N > 0$. For any normalized basis vector $q_i$ with $\langle q_i, q_i \rangle_{\text{phys}} = 1$, its spectral counterpart $\tilde{q}_i = \sqrt{c}\,\hat{q}_i$ satisfies $\langle \tilde{q}_i, \tilde{q}_i \rangle_s = 1$. The projection of a candidate vector $w$ onto $q_i$ satisfies
+\begin{equation}
+    \langle w, q_i \rangle_{\text{phys}}\,q_i = c\,\langle \hat{w}, \hat{q}_i \rangle_s \hat{q}_i = \langle \hat{w}, \tilde{q}_i \rangle_s \tilde{q}_i
+    \label{eq:proj_invariance}
+\end{equation}
+Because the linear tangent evolution operator $\Phi_\tau$ commutes with scalar multiplication, scaling an initial orthonormal basis by $\sqrt{c}$ scales the propagated vectors by $\sqrt{c}$ as well. Consequently, the ratio of norms before and after propagation over interval $\tau$ is strictly independent of $c$:
+\begin{equation}
+    \frac{\|\Phi_\tau \tilde{q}_j\|_s}{\|\tilde{q}_j\|_s} = \frac{\sqrt{c}\,\|\Phi_\tau \hat{q}_j\|_s}{\sqrt{c}\,\|\hat{q}_j\|_s} = \frac{\|\Phi_\tau q_j\|_{\text{phys}}}{\|q_j\|_{\text{phys}}}
+    \label{eq:norm_ratio}
+\end{equation}
+Taking logarithms establishes exact equivalence of all finite-time and asymptotic Lyapunov exponents.
+\end{proof}
+
+\begin{proposition}[Amdahl Cost Decomposition for Pseudospectral ETDRK4]
+\label{prop:amdahl}
+In a coupled ETDRK4 step with $n_v$ tangent vectors, grid size $N$, truncation $K_s$, and re-orthonormalization every $m_{\text{mgs}}$ steps, the arithmetic cost per renormalization cycle decomposes into nonlinear pseudospectral evaluations and orthonormalization:
+\begin{equation}
+    C_{\text{cycle}} = \underbrace{8\,m_{\text{mgs}}\,(n_v + 1)\,C_{\text{FFT}}(N)}_{\text{ETDRK4 nonlinear stages}} + \underbrace{\mathcal{O}(n_v^2 K_s)}_{\text{Parseval MGS}}
+    \label{eq:cycle_cost}
+\end{equation}
+Compared against physical-space MGS, which incurs an additional $2 n_v C_{\text{FFT}}(N) + \mathcal{O}(n_v^2 N)$ per cycle, the achievable end-to-end speedup is bounded by Amdahl's law:
+\begin{equation}
+    S_{\text{total}} = \frac{1}{(1 - f_{\text{MGS}}) + f_{\text{MGS}} / S_{\text{MGS}}} < \frac{1}{1 - f_{\text{MGS}}}
+    \label{eq:amdahl}
+\end{equation}
+where $f_{\text{MGS}}$ is the baseline runtime fraction spent in orthonormalization and $S_{\text{MGS}}$ is the isolated MGS kernel speedup.
+\end{proposition}
+
+\begin{proof}
+Each ETDRK4 time step evaluates four nonlinear stages for the base trajectory and four for each of the $n_v$ tangent vectors; each pseudospectral evaluation requires one inverse FFT and one forward FFT of length $N$, totaling $8(n_v+1)$ FFTs per step and $8 m_{\text{mgs}}(n_v+1)$ FFTs per renormalization cycle. Parseval MGS eliminates the $2 n_v$ extra FFTs and reduces the inner-product loop length from $N$ to $K_s$ (vectorized via 128-bit NEON \texttt{float64x2\_t}), yielding $S_{\text{MGS}} > 1$ while leaving the $8 m_{\text{mgs}}(n_v+1)$ nonlinear FFTs unchanged. Applying Amdahl's law directly yields Eq.~\eqref{eq:amdahl}.
+\end{proof}
+
+% ============================================================
+% SECTION 5: COMPUTATIONAL AND EXPERIMENTAL RESULTS
+% ============================================================
+\section{Computational and Experimental Results}
+\label{sec:results}
+
+All computations were executed on a consumer ARM64 mobile device (Samsung Galaxy Z Fold 5, Qualcomm Snapdragon 8 Gen 2, single-threaded C++ compiled with \texttt{-O3 -march=native -ffast-math -fno-finite-math-only} and \texttt{USE\_NEON=1} in Cxxdroid). Wall-clock timings represent single-run measurements on the mobile device without multi-trial averaging or external thermal control.
+
+\subsection{Extensive Chaos Scaling and Spectral Truncation Tests}
+
+Table~\ref{tab:audit_results} summarizes the production suite across $L \in \{50, 100, 150, 200\}$ for $T = 1000$ ($B = 5$ blocks, $T_{\text{trans}} = 200$, $T_{\text{warm}} = 100$).
+
+\begin{table}[ht]
+\centering
+\caption{Verified Lyapunov spectrum measurements across domain lengths $L \in \{50, 100, 150, 200\}$ ($T = 1000$, $\Delta t = 0.05$, 5-block standard errors, Samsung Galaxy Z Fold 5, ARM64 NEON).}
+\label{tab:audit_results}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{ccccccccccc}
+\toprule
+$L$ & $N$ & Trunc. & $K_s$ ($k_s$) & $n_v$ & $\lambda_1 \pm \sigma$ & $N_+$ & $z_0$ (Symmetry Zeros) & $D_{KY}$ & $D_{KY}/L \pm \sigma$ & Time (s) \\
+\midrule
+50  & 256  & $N/3$ & 85 (10.68)  & 35  & $0.0724 \pm 0.0073$ & 6  & $(+0.0024, -0.0036)$ & 10.18 & $0.2036 \pm 0.0055$ & 25.3 \\
+50  & 256  & $N/4$ & 64 (8.04)   & 35  & $0.0724 \pm 0.0073$ & 6  & $(+0.0024, -0.0036)$ & 10.18 & $0.2036 \pm 0.0055$ & 24.9 \\
+50  & 256  & $N/6$ & 42 (5.28)   & 35  & $0.0724 \pm 0.0073$ & 6  & $(+0.0024, -0.0036)$ & 10.18 & $0.2036 \pm 0.0055$ & 24.3 \\
+\midrule
+100 & 512  & $N/3$ & 170 (10.68) & 57  & $0.1031 \pm 0.0049$ & 11 & $(-0.0001, +0.0008)$ & 21.36 & $0.2136 \pm 0.0011$ & 95.2 \\
+100 & 512  & $N/4$ & 128 (8.04)  & 57  & $0.1031 \pm 0.0049$ & 11 & $(-0.0001, +0.0008)$ & 21.36 & $0.2136 \pm 0.0011$ & 93.6 \\
+100 & 512  & $N/6$ & 85 (5.34)   & 57  & $0.1031 \pm 0.0049$ & 11 & $(-0.0001, +0.0008)$ & 21.36 & $0.2136 \pm 0.0011$ & 91.4 \\
+\midrule
+150 & 512  & $N/4$ & 128 (5.36)  & 80  & $0.0958 \pm 0.0075$ & 18 & $(-0.0003, +0.0026)$ & 32.82 & $0.2188 \pm 0.0009$ & 133.7 \\
+200 & 1024 & $N/4$ & 256 (8.04)  & 102 & $0.0928 \pm 0.0021$ & 24 & $(-0.0003, +0.0005)$ & 43.99 & $0.2199 \pm 0.0012$ & 426.8 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+Three quantitative observations emerge from Table~\ref{tab:audit_results}:
+\begin{itemize}
+    \item \textbf{Linear scaling over $L \in [50, 200]$:} An ordinary least-squares fit across the four domain lengths yields
+    \begin{equation}
+        D_{KY}(L) = (0.2258 \pm 0.0008)\,L - (1.14 \pm 0.11), \qquad R^2 = 0.99997
+        \label{eq:ols_fit}
+    \end{equation}
+    The empirical slope $0.2258 \pm 0.0008$ is consistent with published KS dimension densities ($\approx 0.22$--$0.23$) \cite{Manneville1985,TajimaGreenside2002,Takeuchi2011,Edson2019}. Because $D_{KY}/L$ still increases slowly from $0.2036$ ($L=50$) to $0.2199$ ($L=200$) due to finite-size offset effects, larger domains ($L \ge 300$) are required to determine the strict $L \to \infty$ asymptote.
+    \item \textbf{Symmetry zero-mode recovery:} The two continuous-symmetry zero exponents lie within $|z_0| \le 3.6 \times 10^{-3}$ across all runs, tightening to $|z_0| \le 8 \times 10^{-4}$ at $L = 100$ and $|z_0| \le 5 \times 10^{-4}$ at $L = 200$ ($z_0 = (-0.0003, +0.0005)$). Note that at small domains ($L = 50$), the discrete positive count $N_+$ is sensitive to finite-time fluctuations near the zero modes.
+    \item \textbf{Truncation invariance of primary observables:} At both $L = 50$ and $L = 100$, reducing the tangent cutoff from $N/3$ ($k_s = 10.68$) to $N/4$ ($k_s = 8.04$) and $N/6$ ($k_s \ge 5.28$, deeply inside the hyperviscous sink where $\mathcal{L}(k_s) < -700$) leaves $\lambda_1$, $N_+$, $z_0$, and $D_{KY}$ unchanged to four decimal places, while monotonically reducing wall-clock time ($95.2\text{ s} \to 93.6\text{ s} \to 91.4\text{ s}$ at $L = 100$). Figure~\ref{fig:extensivity} illustrates the scaling fit and the tested cutoff regime.
+\end{itemize}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.96\textwidth]{fig1_extensivity.pdf}
+\caption{(a) Linear scaling of the Kaplan--Yorke dimension $D_{KY}(L)$ across $L \in \{50, 100, 150, 200\}$ with five-block error bars and OLS regression ($D_{KY} = (0.2258 \pm 0.0008)\,L - 1.14$, $R^2 = 0.99997$). (b) Linear dispersion relation $\mathcal{L}(k) = k^2 - k^4$ showing the unstable band ($0 < k < 1$) and the empirically tested truncation regime ($k_s \ge 5.28$) deep inside the hyperviscous sink.}
+\label{fig:extensivity}
+\end{figure}
+
+\subsection{Single-Binary C++ Benchmark at $L = 200$}
+
+To measure the computational effect of our combined v2 optimizations on identical hardware, we executed a single-binary C++ benchmark on the Galaxy Z Fold 5 at $L = 200$, $N = 1024$, $n_v = 102$, $T_{\text{trans}} = 200$, $T_{\text{warm}} = 50$, and $T = 200$. Both configurations share the identical ETDRK4 integrator, radix-2 FFT, and initial trajectory:
+\begin{enumerate}
+    \item \textbf{Physical-Space Baseline:} Standard physical-space scalar MGS ($K_s = N/3 = 341$), executing $2 n_v = 204$ extra FFTs per renormalization cycle.
+    \item \textbf{Combined v2 Method:} Spectral Parseval MGS with ARM64 NEON SIMD (\texttt{float64x2\_t}) and $K_s = N/6 = 170$ ($k_s = 5.34$), executing $0$ extra FFTs per cycle.
+\end{enumerate}
+
+\begin{table}[ht]
+\centering
+\caption{Single-binary C++ benchmark on Samsung Galaxy Z Fold 5 ($L = 200$, $N = 1024$, $n_v = 102$, $T = 200$, $\Delta t = 0.05$, $m_{\text{mgs}} = 4$). The v2 row measures the combined effect of Parseval MGS, $N/6$ truncation, and NEON SIMD.}
+\label{tab:benchmark}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+\textbf{Method} & \textbf{Total Time (s)} & \textbf{MGS-Only (s)} & \textbf{$\lambda_1$} & \textbf{$D_{KY}/L$} & \textbf{MGS Share} \\
+\midrule
+Physical-Space Baseline (Scalar MGS, $N/3$) & 46.19 & 4.62 & 0.0997 & 0.2238 & 10.0\% \\
+Combined v2 Method (Parseval+NEON, $N/6$)   & 42.39 & 1.23 & 0.0997 & 0.2237 & 2.9\% \\
+\midrule
+\textbf{Measured Speedup / Delta}           & \textbf{1.09$\times$} & \textbf{3.75$\times$} & \textbf{0.0000} & \textbf{0.04\%} & $-7.1\text{ pp}$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+As shown in Table~\ref{tab:benchmark} and Fig.~\ref{fig:benchmark}, the combined v2 configuration reduces the MGS kernel runtime from $4.62\text{ s}$ to $1.23\text{ s}$---a \textbf{$3.75\times$ combined speedup} reflecting the elimination of $2n_v$ FFTs, halving $K_s$ from $N/3$ to $N/6$, and NEON vectorization---while preserving $\lambda_1 = 0.0997$ and matching $D_{KY}/L$ to $0.04\%$ (with a maximum discrepancy across all 102 exponents of $\max |\Delta \lambda_j| = 3.24 \times 10^{-2}$ in the deepest contracting modes). Because the baseline MGS kernel accounts for $f_{\text{MGS}} = 4.62 / 46.19 = 10.0\%$ of total wall-clock time, the measured $1.09\times$ end-to-end speedup ($46.19\text{ s} \to 42.39\text{ s}$) is directly consistent with Amdahl's law (Eq.~\eqref{eq:amdahl}, which gives $1.08\times$ for $f_{\text{MGS}} = 0.100$ and $S_{\text{MGS}} = 3.75$). Note that the accompanying source file \texttt{ks\_benchmark\_L200.cpp} also includes the intermediate Parseval+NEON ($N/3$) configuration so users can separately decompose the Parseval/NEON contribution from the $N/6$ truncation contribution on their target hardware.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.96\textwidth]{fig2_benchmark.pdf}
+\caption{(a) End-to-end wall-clock runtime decomposition at $L = 200$ ($N = 1024$, $n_v = 102$, $T = 200$) on ARM64 hardware: $90\%$ of baseline execution time is consumed by nonlinear ETDRK4 FFT evaluations, yielding a $1.09\times$ overall speedup. (b) Isolated MGS orthonormalization runtime showing a $3.75\times$ combined kernel speedup from eliminating $2n_v$ FFTs per cycle, halving $K_s$ to $N/6$, and applying NEON vectorization.}
+\label{fig:benchmark}
+\end{figure}
+
+% ============================================================
+% SECTION 6: DISCUSSION
+% ============================================================
+\section{Discussion}
+\label{sec:discussion}
+
+\subsection{Amdahl's Law and the Dominant FFT Bottleneck}
+
+The $L = 200$ benchmark demonstrates quantitatively that accelerating orthonormalization alone---even by $3.75\times$---cannot produce large end-to-end speedups when $m_{\text{mgs}} = 4$ and every ETDRK4 sub-stage executes full length-$N$ FFTs for the nonlinear product $u \cdot v$. Because $90\%$ of runtime resides in the $8 m_{\text{mgs}}(n_v + 1)$ nonlinear FFTs, substantial further acceleration must target the FFT pipeline itself---via multi-threaded parallelism across the $n_v$ independent tangent vectors, vectorized real-to-complex FFTs, or reduced-size padded FFTs matched to $K_{\text{base}} + K_s$.
+
+\subsection{Revisions Leading to Version 6.0}
+
+For transparency, Version 6.0 corrects four defects from earlier drafts:
+\begin{enumerate}
+    \item Restored the standard factor of $2$ in the ETDRK4 $f_2$ update (Eq.~\eqref{eq:etdrk4}).
+    \item Added explicit tangent-space warm-up ($T_{\text{warm}} = 100$) and five-block error bars over $T = 1000$, resolving the erroneous $L = 50$ anomaly and inflated dimension density in earlier versions.
+    \item Replaced the invalid Nyquist--Shannon framing with the inertial-manifold dissipation framework.
+    \item Replaced non-comparable speedup claims with the controlled single-binary C++ benchmark at $L = 200$ (Table~\ref{tab:benchmark}).
+\end{enumerate}
+
+\subsection{Limitations}
+
+Four limitations merit explicit note:
+\begin{enumerate}
+    \item \textbf{Combined benchmark factor:} Table~\ref{tab:benchmark} measures the combined effect of Parseval MGS, $N/6$ truncation, and NEON SIMD against physical-space $N/3$ MGS on the Fold 5; isolating NEON alone requires comparing scalar vs. NEON Parseval MGS at fixed $K_s$.
+    \item \textbf{Deep contracting modes:} At $T = 200$ ($L = 200$), the deepest contracting exponents show a maximum discrepancy of $3.24 \times 10^{-2}$ between $N/3$ and $N/6$; invariance in Table~\ref{tab:audit_results} is demonstrated specifically for $\lambda_1$, $N_+$, $z_0$, and $D_{KY}$.
+    \item \textbf{Floating-point reproducibility:} Compiling with \texttt{-ffast-math -march=native} permits platform-dependent floating-point reassociation; while runs are reproducible on a fixed platform and compiler, individual chaotic trajectories diverge across architectures (e.g., ARM64 vs. x86\_64), though statistical averages ($\lambda_1$, $D_{KY}$) remain consistent within block error bars.
+    \item \textbf{Single-run mobile timings and portable FFT:} Wall-clock times are single-run measurements on a mobile device using a zero-dependency radix-2 FFT rather than FFTW; using a faster FFT would increase $f_{\text{MGS}}$ and amplify the relative end-to-end gain of Parseval MGS.
+\end{enumerate}
+
+% ============================================================
+% SECTION 7: APPLICATIONS AND BROADER IMPLICATIONS
+% ============================================================
+\section{Applications and Broader Implications}
+\label{sec:applications}
+
+The Parseval--NEON spectral orthonormalization kernel transfers directly to other pseudospectral dissipative PDEs with high-wavenumber damping, such as the two-dimensional Navier--Stokes, complex Ginzburg--Landau, and Swift--Hohenberg equations. Completing a full $L = 200$ ($N = 1024$, $n_v = 102$, $T = 1000$) Lyapunov spectrum run in $7.1$ minutes ($426.8\text{ s}$) on a consumer smartphone also demonstrates the practicality of low-power ARM64 hardware for reproducible nonlinear-dynamics experiments.
+
+% ============================================================
+% SECTION 8: FUTURE WORK
+% ============================================================
+\section{Future Work}
+\label{sec:future}
+
+Future extensions will focus on four concrete directions:
+\begin{enumerate}
+    \item \textbf{Reduced-grid tangent FFTs:} Performing the $u \cdot v$ pseudospectral product on a smaller grid $N_t < N$ matched to $K_{\text{base}} + K_s$ to attack the $90\%$ FFT bottleneck.
+    \item \textbf{Multi-threaded ARM64 execution:} Distributing the $n_v$ independent tangent-vector updates across ARM64 cores via \texttt{std::thread} or OpenMP.
+    \item \textbf{Large-domain scaling ($L \ge 300$) and full-spectrum truncation sweeps:} Extending the regression to $L = 300$--$500$ and mapping the gradual degradation of individual exponents as $K_s$ approaches the rank limit $n_v / 2$.
+    \item \textbf{Real-to-complex NEON FFTs:} Implementing a vectorized real-FFT kernel to halve transform memory traffic and arithmetic operations.
+\end{enumerate}
+
+% ============================================================
+% SECTION 9: CONCLUSION
+% ============================================================
+\section{Conclusion}
+\label{sec:conclusion}
+
+We have presented a verified, zero-dependency C++/ARM64 NEON solver for full Lyapunov spectra of the one-dimensional Kuramoto--Sivashinsky equation. Across $L \in \{50, 100, 150, 200\}$, the solver recovers linear scaling $D_{KY}(L) = (0.2258 \pm 0.0008)\,L - 1.14$ ($R^2 = 0.99997$), resolves the continuous-symmetry zero modes to within $3.6 \times 10^{-3}$ (and $\le 5 \times 10^{-4}$ at $L = 200$), and confirms invariance of $\lambda_1$, $N_+$, $z_0$, and $D_{KY}$ across $N/3$, $N/4$, and $N/6$ at $L = 50$ and $L = 100$. A single-binary C++ benchmark at $L = 200$ measures a $3.75\times$ combined MGS kernel speedup and a $1.09\times$ end-to-end speedup, consistent with Amdahl's law and identifying nonlinear FFT evaluations as the primary target for future optimization.
+
+% ============================================================
+% DECLARATIONS
+% ============================================================
+\section*{Declarations}
+
+\subsection*{Data Availability}
+All numerical outputs, spectrum tables, and reproducibility scripts generated in this study are archived in the accompanying Zenodo release package (\href{https://doi.org/10.5281/zenodo.18884351}{10.5281/zenodo.18884351}).
+
+\subsection*{Code Availability}
+The complete C++/ARM64 NEON source code (\texttt{ks\_lyapunov\_audit\_v2.cpp} and \texttt{ks\_benchmark\_L200.cpp}) is distributed in the accompanying Zenodo archive (\href{https://doi.org/10.5281/zenodo.18884351}{10.5281/zenodo.18884351}) under the PolyForm Noncommercial License 1.0.0.
+
+\subsection*{Funding}
+This research received no external funding.
+
+\subsection*{Conflict of Interest}
+The author declares no competing financial or non-financial interests.
+
+\subsection*{Author Contributions}
+A.S.P. conceived the study, implemented and optimized the C++/ARM64 NEON solver, executed all simulations and benchmarks, analyzed the data, and wrote the manuscript.
+
+\subsection*{AI Assistance Disclosure}
+Large language model assistance was used for English academic language editing, LaTeX formatting, and independent code and statistical review. All mathematical formulations, experimental executions, and scientific conclusions remain the sole responsibility of the author.
+
+\subsection*{Software License and Intellectual Property}
+The manuscript publication license and the software license are independent. The academic manuscript text is licensed under Creative Commons Attribution-NonCommercial-NoDerivatives 4.0 International (CC BY-NC-ND 4.0). All accompanying source code, algorithms, and implementations are distributed under the \textbf{PolyForm Noncommercial License 1.0.0} (\url{https://polyformproject.org/licenses/noncommercial/1.0.0}). Commercial licensing inquiries: \href{mailto:lctrnc1@gmail.com}{lctrnc1@gmail.com} / \href{mailto:andrespirolo@gmail.com}{andrespirolo@gmail.com}.
+
+% ============================================================
+% REFERENCES
+% ============================================================
+\begin{thebibliography}{99}
+
+\bibitem{Ruelle1982}
+Ruelle, D. (1982).
+Large volume limit of the distribution of characteristic exponents in turbulence.
+\textit{Communications in Mathematical Physics}, 87(2), 287--302.
+\href{https://doi.org/10.1007/BF01218566}{https://doi.org/10.1007/BF01218566}
+
+\bibitem{Manneville1985}
+Manneville, P. (1985).
+Liapounov exponents for the Kuramoto--Sivashinsky model.
+In \textit{Macroscopic Modelling of Turbulent Flows}, Lecture Notes in Physics, Vol.~230, pp.~319--326. Springer.
+\href{https://doi.org/10.1007/3-540-15644-5_25}{https://doi.org/10.1007/3-540-15644-5\_25}
+
+\bibitem{KaplanYorke1979}
+Kaplan, J.~L., \& Yorke, J.~A. (1979).
+Chaotic behavior of multidimensional difference equations.
+In \textit{Functional Differential Equations and Approximation of Fixed Points}, Lecture Notes in Mathematics, Vol.~730, pp.~204--227. Springer.
+\href{https://doi.org/10.1007/BFb0064319}{https://doi.org/10.1007/BFb0064319}
+
+\bibitem{Kuramoto1978}
+Kuramoto, Y. (1978).
+Diffusion-induced chaos in reaction systems.
+\textit{Progress of Theoretical Physics Supplement}, 64, 346--367.
+\href{https://doi.org/10.1143/PTPS.64.346}{https://doi.org/10.1143/PTPS.64.346}
+
+\bibitem{Sivashinsky1977}
+Sivashinsky, G.~I. (1977).
+Nonlinear analysis of hydrodynamic instability in laminar flames---I. Derivation of basic equations.
+\textit{Acta Astronautica}, 4(11--12), 1177--1206.
+\href{https://doi.org/10.1016/0094-5765(77)90096-0}{https://doi.org/10.1016/0094-5765(77)90096-0}
+
+\bibitem{Foias1988}
+Foias, C., Sell, G.~R., \& Temam, R. (1988).
+Inertial manifolds for nonlinear evolutionary equations.
+\textit{Journal of Differential Equations}, 73(2), 309--353.
+\href{https://doi.org/10.1016/0022-0396(88)90110-6}{https://doi.org/10.1016/0022-0396(88)90110-6}
+
+\bibitem{Temam1997}
+Temam, R. (1997).
+\textit{Infinite-Dimensional Dynamical Systems in Mechanics and Physics} (2nd ed.).
+Springer-Verlag, New York.
+\href{https://doi.org/10.1007/978-1-4612-0645-3}{https://doi.org/10.1007/978-1-4612-0645-3}
+
+\bibitem{CoxMatthews2002}
+Cox, S.~M., \& Matthews, P.~C. (2002).
+Exponential time differencing for stiff systems.
+\textit{Journal of Computational Physics}, 176(2), 430--455.
+\href{https://doi.org/10.1006/jcph.2002.6995}{https://doi.org/10.1006/jcph.2002.6995}
+
+\bibitem{KassamTrefethen2005}
+Kassam, A.-K., \& Trefethen, L.~N. (2005).
+Fourth-order time-stepping for stiff PDEs.
+\textit{SIAM Journal on Scientific Computing}, 26(4), 1214--1233.
+\href{https://doi.org/10.1137/S1064827502410633}{https://doi.org/10.1137/S1064827502410633}
+
+\bibitem{Benettin1980}
+Benettin, G., Galgani, L., Giorgilli, A., \& Strelcyn, J.-M. (1980).
+Lyapunov characteristic exponents for smooth dynamical systems and for Hamiltonian systems; a method for computing all of them. Part 2: Numerical application.
+\textit{Meccanica}, 15(1), 21--30.
+\href{https://doi.org/10.1007/BF02128237}{https://doi.org/10.1007/BF02128237}
+
+\bibitem{TajimaGreenside2002}
+Tajima, S., \& Greenside, H.~S. (2002).
+Microextensive chaos of a spatially extended system.
+\textit{Physical Review E}, 66(1), 017205.
+\href{https://doi.org/10.1103/PhysRevE.66.017205}{https://doi.org/10.1103/PhysRevE.66.017205}
+
+\bibitem{Yang2009}
+Yang, H.-l., Takeuchi, K.~A., Ginelli, F., Chat\'e, H., \& Radons, G. (2009).
+Hyperbolicity and the effective dimension of spatially extended dissipative systems.
+\textit{Physical Review Letters}, 102(7), 074102.
+\href{https://doi.org/10.1103/PhysRevLett.102.074102}{https://doi.org/10.1103/PhysRevLett.102.074102}
+
+\bibitem{Takeuchi2011}
+Takeuchi, K.~A., Yang, H.-l., Ginelli, F., Radons, G., \& Chat\'e, H. (2011).
+Hyperbolic decoupling of tangent space and effective dimension of dissipative systems.
+\textit{Physical Review E}, 84(4), 046214.
+\href{https://doi.org/10.1103/PhysRevE.84.046214}{https://doi.org/10.1103/PhysRevE.84.046214}
+
+\bibitem{Edson2019}
+Edson, R.~A., Bunder, J.~E., Mattner, T.~W., \& Roberts, A.~J. (2019).
+Lyapunov exponents of the Kuramoto--Sivashinsky PDE.
+\textit{ANZIAM Journal}, 61(3), 270--285.
+\href{https://doi.org/10.1017/S1446181119000105}{https://doi.org/10.1017/S1446181119000105}
+
+\end{thebibliography}
+
+% ============================================================
+% APPENDICES
+% ============================================================
+\appendix
+
+\section{Reproducibility and Computational Resources}
+
+All results in Tables~\ref{tab:audit_results} and~\ref{tab:benchmark} are reproducible on the target platform using the accompanying C++ source files (\texttt{ks\_lyapunov\_audit\_v2.cpp} and \texttt{ks\_benchmark\_L200.cpp}) with zero external library dependencies.
+
+\begin{itemize}
+    \item \textbf{Hardware:} Samsung Galaxy Z Fold 5 (Qualcomm Snapdragon 8 Gen 2, ARMv9-A / AArch64 with 128-bit NEON SIMD).
+    \item \textbf{Compiler:} Clang / GCC C++ (Cxxdroid / Termux / Linux ARM64).
+    \item \textbf{Compilation command:}
+\end{itemize}
+
+\begin{lstlisting}[style=general,language=bash,caption={Compilation and execution command for ARM64 / Linux environments.}]
+g++ -std=c++17 -O3 -march=native -ffast-math -fno-finite-math-only \
+    ks_lyapunov_audit_v2.cpp -o ks_lyapunov_audit_v2 -lm
+./ks_lyapunov_audit_v2
+\end{lstlisting}
+
+\section{Core Parseval--NEON Kernel Excerpt}
+
+The full source files are archived in the Zenodo package under the \textbf{PolyForm Noncommercial License 1.0.0}. Listing~\ref{lst:neon} reproduces the core ARM64 NEON spectral inner-product kernel used in Parseval Modified Gram--Schmidt orthonormalization.
+
+\begin{lstlisting}[style=general,language=C++,label={lst:neon},caption={ARM64 NEON double-precision spectral inner product (Parseval kernel).}]
+static inline double spectral_dot_neon(
+    const double* __restrict__ vr, const double* __restrict__ vi,
+    const double* __restrict__ wr, const double* __restrict__ wi,
+    int Ks) {
+    double sum = 0.0;
+    int k = 1;
+#if defined(__ARM_NEON) && defined(__aarch64__)
+    float64x2_t acc = vdupq_n_f64(0.0);
+    for (; k + 1 <= Ks; k += 2) {
+        acc = vfmaq_f64(acc, vld1q_f64(vr + k), vld1q_f64(wr + k));
+        acc = vfmaq_f64(acc, vld1q_f64(vi + k), vld1q_f64(wi + k));
+    }
+    sum = vgetq_lane_f64(acc, 0) + vgetq_lane_f64(acc, 1);
+#endif
+    for (; k <= Ks; ++k) sum += vr[k] * wr[k] + vi[k] * wi[k];
+    return sum;
+}
+\end{lstlisting}
+
+\noindent
+\textbf{Software license:} PolyForm Noncommercial License 1.0.0 (\url{https://polyformproject.org/licenses/noncommercial/1.0.0}).
+\\
+\textbf{Licensing contact:} \href{mailto:lctrnc1@gmail.com}{lctrnc1@gmail.com} / \href{mailto:andrespirolo@gmail.com}{andrespirolo@gmail.com}.
+\\
+\textbf{Archival Concept DOI:} \href{https://doi.org/10.5281/zenodo.18884351}{10.5281/zenodo.18884351}.
+
+\end{document}
